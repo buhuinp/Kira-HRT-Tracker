@@ -71,8 +71,20 @@ for (const [what, present] of [
 }
 
 const sameOrigin = process.env.HRT_SAME_ORIGIN === '1';
-// Vite inlines the value as a literal in the env object it substitutes.
-const hasOrigin = /VITE_API_ORIGIN:\s*["'`]https?:\/\//.test(bundle);
+// Vite 8 inlines the configured value directly into the expression, while older
+// builds kept the `VITE_API_ORIGIN: "https://…"` property. Accept both.
+let configuredOrigin = process.env.VITE_API_ORIGIN || '';
+if (!configuredOrigin) {
+  for (const file of ['.env.android', '.env.production', '.env']) {
+    try {
+      const line = readFileSync(path.resolve(ROOT, file), 'utf8')
+        .split(/\r?\n/).find(l => l.trim().startsWith('VITE_API_ORIGIN='));
+      if (line) { configuredOrigin = line.split('=').slice(1).join('=').trim().replace(/^['"]|['"]$/g, ''); break; }
+    } catch { /* missing file */ }
+  }
+}
+const hasOrigin = /VITE_API_ORIGIN:\s*["'`]https?:\/\//.test(bundle)
+  || (configuredOrigin !== '' && bundle.includes(configuredOrigin.replace(/\/+$/, '')));
 
 if (sameOrigin && hasOrigin) {
   console.error(
