@@ -6,6 +6,7 @@ import {
     hexFromArgb,
 } from '@material/material-color-utilities';
 import { KEY_COLOR_PRESETS, KeyColor, normalizeKeyColor } from '../constants';
+import { loadPrismTheme } from './prismTheme';
 
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const DEFAULT_SEED = KEY_COLOR_PRESETS[0].seed;
@@ -85,6 +86,31 @@ export function getSwatchTriad(seedHex: string, isDark: boolean): [string, strin
  * `--color-m3-chart-*`) are intentionally untouched so hormone curves and lab
  * range advisories never drift with the user's wallpaper or theme tint.
  */
+function rgb(hex: string): [number, number, number] {
+    const h = hex.replace('#', '');
+    const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+    return [parseInt(full.slice(0, 2), 16), parseInt(full.slice(2, 4), 16), parseInt(full.slice(4, 6), 16)];
+}
+
+function mixHex(a: string, b: string, t: number): string {
+    const [r1, g1, b1] = rgb(a);
+    const [r2, g2, b2] = rgb(b);
+    const to = (x: number, y: number) => Math.round(x * (1 - t) + y * t).toString(16).padStart(2, '0');
+    return `#${to(r1, r2)}${to(g1, g2)}${to(b1, b2)}`;
+}
+
+function luminance(hex: string): number {
+    const [r, g, b] = rgb(hex).map(v => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastText(hex: string): string {
+    return luminance(hex) > 0.55 ? '#000000' : '#ffffff';
+}
+
 export function applyMaterialTheme(keyColor: KeyColor, isDark: boolean): void {
     if (typeof document === 'undefined') return;
 
@@ -126,49 +152,95 @@ export function applyMaterialTheme(keyColor: KeyColor, isDark: boolean): void {
     const inverseOnSurface = hex(MaterialDynamicColors.inverseOnSurface);
     const inversePrimary = hex(MaterialDynamicColors.inversePrimary);
 
+    const prism = loadPrismTheme();
+    const pure = prism.pureBlack === 'pure';
+    const style = prism.colorStyle;
+    const light = !isDark;
+    // prism_ui surfaces: pure white in light, pure black (or standard dark) in dark.
+    const surfaceHex = light ? '#ffffff' : (pure ? '#000000' : '#121212');
+    const surfaceDimHex = light ? '#ffffff' : (pure ? '#000000' : '#121212');
+    const surfaceBrightHex = light ? '#ffffff' : (pure ? '#141414' : '#1c1c1e');
+    const scLowestHex = light ? '#ffffff' : (pure ? '#000000' : '#0a0a0a');
+    const scLowHex = light ? '#ffffff' : (pure ? '#080808' : '#161616');
+    const scHex = light ? '#ffffff' : (pure ? '#000000' : '#121212');
+    const scHighHex = light ? '#f4f4f4' : (pure ? '#141414' : '#242424');
+    const scHighestHex = light ? '#ededed' : (pure ? '#1e1e1e' : '#2e2e2e');
+
+    let bg = surfaceHex;
+    if (style === 'tinted') {
+        bg = mixHex(seedHex, surfaceHex, light ? 0.94 : 0.9);
+    }
+    let pri = primary;
+    let onpri = onPrimary;
+    let pric = primaryContainer;
+    let onpric = onPrimaryContainer;
+    let secc = secondaryContainer;
+    let onsecc = onSecondaryContainer;
+    let terc = tertiaryContainer;
+    let onterc = onTertiaryContainer;
+    if (style === 'vivid') {
+        pri = seedHex;
+        onpri = contrastText(seedHex);
+        pric = mixHex(seedHex, bg, light ? 0.84 : 0.72);
+        onpric = contrastText(pric);
+        secc = mixHex(seedHex, bg, light ? 0.88 : 0.78);
+        onsecc = contrastText(secc);
+        terc = mixHex(seedHex, bg, light ? 0.9 : 0.82);
+        onterc = contrastText(terc);
+    } else if (style === 'monochrome') {
+        pri = light ? '#1c1c1e' : '#f2f2f7';
+        onpri = light ? '#ffffff' : '#000000';
+        pric = light ? '#e5e5ea' : '#2c2c2e';
+        onpric = light ? '#1c1c1e' : '#f2f2f7';
+        secc = light ? '#f2f2f7' : '#1c1c1e';
+        onsecc = light ? '#1c1c1e' : '#f2f2f7';
+        terc = secc;
+        onterc = onsecc;
+    }
+
     const root = document.documentElement;
     const vars: Record<string, string> = {
         // M3 Expressive core tokens (src/m3e.css)
-        '--stage': isDark ? scLowest : surfaceDim,
+        '--stage': light ? '#ffffff' : (pure ? '#000000' : '#121212'),
         '--st-ink': onSurface,
         '--st-sub': onSurfaceVariant,
-        '--bg': surface,
-        '--sc': scLow,
-        '--sch': sc,
-        '--sch-h': scHigh,
-        '--pri': primary,
-        '--onpri': onPrimary,
-        '--pric': primaryContainer,
-        '--onpric': onPrimaryContainer,
-        '--secc': secondaryContainer,
-        '--onsecc': onSecondaryContainer,
-        '--terc': tertiaryContainer,
-        '--onterc': onTertiaryContainer,
+        '--bg': bg,
+        '--sc': light ? '#ffffff' : (pure ? '#000000' : '#1c1c1e'),
+        '--sch': light ? '#f7f7f8' : (pure ? '#141414' : '#242424'),
+        '--sch-h': light ? '#efeff1' : (pure ? '#1e1e1e' : '#2e2e2e'),
+        '--pri': pri,
+        '--onpri': onpri,
+        '--pric': pric,
+        '--onpric': onpric,
+        '--secc': secc,
+        '--onsecc': onsecc,
+        '--terc': terc,
+        '--onterc': onterc,
         '--on': onSurface,
         '--var': onSurfaceVariant,
         '--out': outline,
 
         // Legacy / Tailwind M3 tokens (src/index.css)
-        '--color-m3-primary': primary,
-        '--color-m3-primary-light': isDark ? primaryFixedDim : primary,
-        '--color-m3-primary-container': primaryContainer,
-        '--color-m3-on-primary': onPrimary,
-        '--color-m3-on-primary-container': onPrimaryContainer,
+        '--color-m3-primary': pri,
+        '--color-m3-primary-light': isDark ? pri : pri,
+        '--color-m3-primary-container': pric,
+        '--color-m3-on-primary': onpri,
+        '--color-m3-on-primary-container': onpric,
 
-        '--color-m3-accent': tertiary,
-        '--color-m3-accent-light': isDark ? tertiaryFixedDim : tertiary,
-        '--color-m3-accent-container': tertiaryContainer,
-        '--color-m3-on-accent': onTertiary,
-        '--color-m3-on-accent-container': onTertiaryContainer,
+        '--color-m3-accent': terc,
+        '--color-m3-accent-light': isDark ? terc : terc,
+        '--color-m3-accent-container': terc,
+        '--color-m3-on-accent': onterc,
+        '--color-m3-on-accent-container': onterc,
 
-        '--color-m3-surface': surface,
-        '--color-m3-surface-dim': surfaceDim,
-        '--color-m3-surface-bright': surfaceBright,
-        '--color-m3-surface-container-lowest': scLowest,
-        '--color-m3-surface-container-low': scLow,
-        '--color-m3-surface-container': sc,
-        '--color-m3-surface-container-high': scHigh,
-        '--color-m3-surface-container-highest': scHighest,
+        '--color-m3-surface': surfaceHex,
+        '--color-m3-surface-dim': surfaceDimHex,
+        '--color-m3-surface-bright': surfaceBrightHex,
+        '--color-m3-surface-container-lowest': scLowestHex,
+        '--color-m3-surface-container-low': scLowHex,
+        '--color-m3-surface-container': scHex,
+        '--color-m3-surface-container-high': scHighHex,
+        '--color-m3-surface-container-highest': scHighestHex,
         '--color-m3-on-surface': onSurface,
         '--color-m3-on-surface-variant': onSurfaceVariant,
         '--color-m3-outline': outline,
@@ -188,6 +260,6 @@ export function applyMaterialTheme(keyColor: KeyColor, isDark: boolean): void {
     // Sync browser / PWA status bar tint with the active surface.
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-        metaTheme.setAttribute('content', surface);
+        metaTheme.setAttribute('content', surfaceHex);
     }
 }

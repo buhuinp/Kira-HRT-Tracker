@@ -1737,7 +1737,7 @@ const Settings: React.FC<SettingsProps> = ({
                 title={t('drawer.github')}
                 subtitle={t('drawer.github_desc')}
                 trailing={chevron}
-                onClick={() => showDialog('confirm', t('drawer.github_confirm'), () => void openExternalUrl('https://github.com/xingqimiao/Kira-HRT-Tracker'))}
+                onClick={() => showDialog('confirm', t('drawer.github_confirm'), () => void openExternalUrl('https://github.com/buhuinp/Kira-HRT-Tracker'))}
             />
 
             <SegmentedListItem

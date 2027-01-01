@@ -54,7 +54,7 @@ const ImportSettings: React.FC<ImportSettingsProps> = ({
             <div style={{ display: 'flex', justifyContent: 'center', marginTop: 24 }}>
                 <button
                     type="button"
-                    onClick={() => void openExternalUrl('https://github.com/xingqimiao/Kira-HRT-Tracker/blob/HEAD/docs/hrt-import-export-protocol.zh-CN.md')}
+                    onClick={() => void openExternalUrl('https://github.com/buhuinp/Kira-HRT-Tracker/blob/HEAD/docs/hrt-import-export-protocol.zh-CN.md')}
                     style={{
                         display: 'inline-flex',
                         alignItems: 'center',

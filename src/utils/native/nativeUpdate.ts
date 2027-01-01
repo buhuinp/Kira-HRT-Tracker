@@ -1,5 +1,4 @@
 import { openExternalUrl } from './externalLinks';
-import { isNativeApp } from './platform';
 import { APP_VERSION } from '../../constants';
 
 /**
@@ -17,9 +16,9 @@ import { APP_VERSION } from '../../constants';
 export const SELF_UPDATE_ENABLED =
     (import.meta.env.VITE_NO_SELF_UPDATE as string | undefined) !== '1';
 
-const UPDATE_MANIFEST_URL = SELF_UPDATE_ENABLED
-    ? 'https://hrt.kiramyao.com/android/latest.json'
-    : '';
+export const UPDATE_REPO = 'https://github.com/buhuinp/Kira-HRT-Tracker';
+const UPDATE_API_URL = 'https://api.github.com/repos/buhuinp/Kira-HRT-Tracker/releases/latest';
+const UPDATE_MANIFEST_URL = SELF_UPDATE_ENABLED ? UPDATE_API_URL : '';
 
 export interface NativeUpdate {
     version: string;
@@ -41,22 +40,28 @@ export const NATIVE_UPDATE_MANIFEST_URL = UPDATE_MANIFEST_URL;
  * instead, so the link follows the release; fall back to this build's own version only
  * if the manifest cannot be read.
  */
-const APK_URL_FROM_VERSION = SELF_UPDATE_ENABLED
-    ? `https://hrt.kiramyao.com/android/KiraHRT-${APP_VERSION.replace(/^v/, '')}-release.apk`
-    : '';
+const APK_URL_FROM_VERSION = SELF_UPDATE_ENABLED ? `${UPDATE_REPO}/releases/latest` : '';
 
 export async function fetchLatestApkUrl(): Promise<string> {
-    // A channel without self-update has no manifest to read and no APK to point at.
     if (!SELF_UPDATE_ENABLED) return '';
     try {
-        const response = await fetch(UPDATE_MANIFEST_URL, { cache: 'no-store' });
-        if (!response.ok) throw new Error(`Update manifest HTTP ${response.status}`);
-        const raw = await response.json() as { apk?: unknown };
-        if (typeof raw.apk === 'string' && /^https:\/\//i.test(raw.apk)) return raw.apk;
+        const response = await fetch(UPDATE_API_URL, {
+            cache: 'no-store',
+            headers: { Accept: 'application/vnd.github+json' },
+        });
+        if (!response.ok) throw new Error(`Update API HTTP ${response.status}`);
+        const raw = await response.json() as {
+            assets?: { name?: unknown; browser_download_url?: unknown }[];
+        };
+        const apk = (raw.assets ?? []).find(a =>
+            typeof a.name === 'string' && /\.apk$/i.test(a.name) &&
+            typeof a.browser_download_url === 'string' && /^https:\/\//i.test(a.browser_download_url)
+        );
+        if (apk?.browser_download_url) return String(apk.browser_download_url);
     } catch {
-        // Fall through to the version-derived URL.
+        // Fall through to the releases page.
     }
-    return APK_URL_FROM_VERSION;
+    return `${UPDATE_REPO}/releases/latest`;
 }
 
 /** Status of the self-update hand-off — see `downloadNativeUpdate`. */
@@ -75,29 +80,42 @@ function isNewer(candidate: string, current: string): boolean {
     return false;
 }
 
+function versionCodeOf(version: string): number {
+    const [a = 0, b = 0, c = 0] = versionParts(version);
+    return Math.max(1, a * 1000000 + b * 1000 + c);
+}
+
 export async function checkNativeUpdate(): Promise<NativeUpdate | null> {
-    if (!isNativeApp() || !SELF_UPDATE_ENABLED) return null;
-    const response = await fetch(UPDATE_MANIFEST_URL, { cache: 'no-store' });
-    if (!response.ok) throw new Error(`Update manifest HTTP ${response.status}`);
-    if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('Update manifest is not JSON');
-    const raw = await response.json() as Partial<NativeUpdate>;
-    if (
-        typeof raw.version !== 'string' ||
-        typeof raw.versionCode !== 'number' ||
-        !Number.isInteger(raw.versionCode) ||
-        raw.versionCode < 1 ||
-        typeof raw.apk !== 'string' ||
-        !/^https:\/\//i.test(raw.apk) ||
-        !Array.isArray(raw.notes) ||
-        !raw.notes.every(note => typeof note === 'string')
-    ) throw new Error('Invalid update manifest');
-    if (!isNewer(raw.version, APP_VERSION)) return null;
+    if (!SELF_UPDATE_ENABLED) return null;
+    const response = await fetch(UPDATE_API_URL, {
+        cache: 'no-store',
+        headers: { Accept: 'application/vnd.github+json' },
+    });
+    if (!response.ok) throw new Error(`Update API HTTP ${response.status}`);
+    const raw = await response.json() as {
+        tag_name?: unknown;
+        name?: unknown;
+        body?: unknown;
+        assets?: { name?: unknown; browser_download_url?: unknown }[];
+    };
+    if (typeof raw.tag_name !== 'string' || raw.tag_name.trim() === '') {
+        throw new Error('Invalid GitHub release');
+    }
+    const version = raw.tag_name.trim().replace(/^v/i, '');
+    if (!isNewer(version, APP_VERSION)) return null;
+    const asset = (raw.assets ?? []).find(a =>
+        typeof a.name === 'string' && /\.apk$/i.test(a.name) &&
+        typeof a.browser_download_url === 'string' && /^https:\/\//i.test(a.browser_download_url)
+    );
+    if (!asset?.browser_download_url) return null;
+    const notes = typeof raw.body === 'string'
+        ? raw.body.split(/\r?\n/).map(l => l.replace(/^[-*#\s]+/, '').trim()).filter(Boolean).slice(0, 12)
+        : [];
     return {
-        version: raw.version,
-        versionCode: raw.versionCode,
-        apk: raw.apk,
-        sha256: typeof raw.sha256 === 'string' ? raw.sha256 : undefined,
-        notes: raw.notes,
+        version,
+        versionCode: versionCodeOf(version),
+        apk: String(asset.browser_download_url),
+        notes: notes.length ? notes : [typeof raw.name === 'string' ? raw.name : `v${version}`],
     };
 }
 

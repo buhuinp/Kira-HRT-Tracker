@@ -23,7 +23,7 @@ export const MCP_ENDPOINT = (() => {
 
 export type AppTheme = 'light' | 'dark' | 'system';
 
-export type KeyColorPreset = 'pink' | 'blue' | 'lavender' | 'mint' | 'amber' | 'coral';
+export type KeyColorPreset = 'blue' | 'lavender' | 'pink' | 'rose' | 'coral' | 'amber' | 'yellow' | 'mint' | 'gray';
 
 /**
  * M3 / Material You key colour.
@@ -34,12 +34,15 @@ export type KeyColorPreset = 'pink' | 'blue' | 'lavender' | 'mint' | 'amber' | '
 export type KeyColor = KeyColorPreset | 'dynamic' | `#${string}`;
 
 export const KEY_COLOR_PRESETS: readonly { id: KeyColorPreset; seed: `#${string}` }[] = [
-    { id: 'pink', seed: '#D85A83' },
-    { id: 'blue', seed: '#2B9BD4' },
-    { id: 'lavender', seed: '#7E57C2' },
-    { id: 'mint', seed: '#26947A' },
-    { id: 'amber', seed: '#C97A2B' },
-    { id: 'coral', seed: '#D95D52' },
+    { id: 'blue', seed: '#007AFF' },
+    { id: 'lavender', seed: '#7C5CBF' },
+    { id: 'pink', seed: '#D946EF' },
+    { id: 'rose', seed: '#FF2D55' },
+    { id: 'coral', seed: '#FF3B30' },
+    { id: 'amber', seed: '#FF9500' },
+    { id: 'yellow', seed: '#FFCC00' },
+    { id: 'mint', seed: '#34C759' },
+    { id: 'gray', seed: '#8E8E93' },
 ];
 
 const PRESET_SET: ReadonlySet<string> = new Set(KEY_COLOR_PRESETS.map(p => p.id));
@@ -47,11 +50,11 @@ const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 /** Guard for a stored or synced key colour value. Defaults to 'pink' (Material You off). */
 export const normalizeKeyColor = (v: unknown): KeyColor => {
-    if (typeof v !== 'string') return 'pink';
+    if (typeof v !== 'string') return 'blue';
     const trimmed = v.trim();
     if (trimmed === 'dynamic' || PRESET_SET.has(trimmed)) return trimmed as KeyColor;
     if (HEX_COLOR_RE.test(trimmed)) return trimmed.toLowerCase() as `#${string}`;
-    return 'pink';
+    return 'blue';
 };
 
 /**

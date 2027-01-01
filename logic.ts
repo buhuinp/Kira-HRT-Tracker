@@ -3776,7 +3776,7 @@ export function runSimulation(events: DoseEvent[], bodyWeightKG: number): Simula
     // Add dense peri-event sampling points around each dose event for better peak/trough capture.
     // Only add for events whose contribution is still active at endTime to avoid O(n) blowup
     // with hundreds of events (e.g. daily recording for a year).
-    const periEventOffsets = [0.25, 0.5, 1, 2, 4, 6, 8, 12, 24, 48];
+    const periEventOffsets = [0.05, 0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8, 12, 24, 48];
     const periEventTimes: number[] = [];
     for (const pc of precomputed) {
         // Skip peri-event sampling for events whose contribution has fully decayed;

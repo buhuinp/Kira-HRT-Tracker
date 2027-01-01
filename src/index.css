@@ -14,6 +14,7 @@
 /* The add/edit dose panel's own prototype sheet. Scoped to `.dose-panel` so the
    `.list` / `.li` / `.cg` / `.sheet` rules above keep driving the five pages. */
 @import "./components/dose_form/m3e-add-dose.css";
+@import "./prism-theme.css";
 
 @variant dark (&:is(.dark *));
 

@@ -13,6 +13,7 @@ import { HRTModeProvider, useHRTMode } from './contexts/HRTModeContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import { APP_VERSION, AppTheme, ChartStyle, KeyColor, normalizeChartStyle, normalizeKeyColor } from './constants';
 import { applyMaterialTheme } from './utils/materialTheme';
+import { applyPrismTheme, loadPrismTheme, savePrismTheme, type PrismThemeSettings } from './utils/prismTheme';
 import { DoseEvent } from '../logic';
 import type { Lang } from './i18n/types';
 import { useAppData } from './hooks/useAppData';
@@ -414,6 +415,10 @@ const AppContent = () => {
         normalizeKeyColor(localStorage.getItem('app-key-color')),
     );
 
+    // prism_ui style theme options: pure black, vivid style, bottom bar, tab
+    // animation, liquid glass, font and text scale.
+    const [prismTheme, setPrismTheme] = useState<PrismThemeSettings>(() => loadPrismTheme());
+
     // Personalization: how the chart draws the primary series. Same shape as theme
     // above — a storage key, an adoption on sync, and a normaliser for a value this
     // build may not know.
@@ -543,6 +548,11 @@ const AppContent = () => {
     });
 
     useEffect(() => {
+        savePrismTheme(prismTheme);
+        applyPrismTheme(prismTheme);
+    }, [prismTheme]);
+
+    useEffect(() => {
         localStorage.setItem('app-theme', theme);
         (window as unknown as { HrtSafeArea?: { setTheme?: (t: string) => void } }).HrtSafeArea?.setTheme?.(theme);
         const root = window.document.documentElement;
@@ -555,6 +565,7 @@ const AppContent = () => {
             // component styled from them, the snackbars among them — kept the dark
             // defaults in light mode.
             root.dataset.theme = isDark ? 'dark' : 'light';
+            applyPrismTheme(prismTheme);
             applyMaterialTheme(keyColor, isDark);
         };
 
@@ -583,7 +594,7 @@ const AppContent = () => {
                 window.removeEventListener('hrt-dynamic-color-change', handleDynamicColorChange);
             };
         }
-    }, [theme, keyColor]);
+    }, [theme, keyColor, prismTheme]);
 
     // Names in their own script, because a reader picking between 日本語 and 한국어
     // recognises the one they read. Typed as `Lang` so a language added to the
@@ -1093,6 +1104,8 @@ const AppContent = () => {
                             setChartStyle={setChartStyle}
                             readingDecimals={readingDecimals}
                             setReadingDecimals={setReadingDecimals}
+                            prismTheme={prismTheme}
+                            setPrismTheme={setPrismTheme}
                             onBack={() => handleViewChange('settings')}
                         />
                     )}

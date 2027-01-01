@@ -1,5 +1,6 @@
 import { AppTheme, normalizeKeyColor } from '../constants';
 import { applyMaterialTheme } from './materialTheme';
+import { applyPrismTheme, loadPrismTheme } from './prismTheme';
 
 /**
  * Put the saved theme and key colour on `<html>` immediately, without React.
@@ -50,6 +51,8 @@ export function applyStoredTheme(): void {
     // the M3E layer in its dark defaults until `AppContent` mounts.
     root.dataset.theme = isDark ? 'dark' : 'light';
 
+    const prism = loadPrismTheme();
+    applyPrismTheme(prism);
     const keyColor = normalizeKeyColor(read('app-key-color'));
     applyMaterialTheme(keyColor, isDark);
 

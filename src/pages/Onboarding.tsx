@@ -33,7 +33,7 @@ const ONBOARDING_KEY = 'app-onboarded';
 /** The signed Android APK the update manifest serves, at this build's version.
  *  Built from `APP_VERSION` rather than written out, so a version bump cannot
  *  leave this link pointing at the previous release. */
-const ANDROID_APK_URL = import.meta.env.VITE_SELF_HOST === '1' ? '' : `https://hrt.kiramyao.com/android/KiraHRT-${APP_VERSION.replace(/^v/, '')}-release.apk`;
+const ANDROID_APK_URL = import.meta.env.VITE_SELF_HOST === '1' ? '' : 'https://github.com/buhuinp/Kira-HRT-Tracker/releases/latest';
 
 /**
  * Anyone with records on this device has been using the app since before there
