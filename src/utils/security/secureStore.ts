@@ -33,6 +33,14 @@ export const BOOT_KEYS: ReadonlySet<string> = new Set([
     'hrt-lang',
     'hrt-mode',
     'app-lock',
+    'prism-pure-black',
+    'prism-color-style',
+    'prism-nav-style',
+    'prism-tab-anim',
+    'prism-glass',
+    'prism-font',
+    'prism-text-scale-mode',
+    'prism-text-scale',
 ]);
 
 const isProtectedKey = (key: string): boolean => isNativeApp() && !BOOT_KEYS.has(key);

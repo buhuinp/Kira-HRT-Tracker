@@ -14,7 +14,7 @@ import { join, relative, resolve } from 'node:path';
  *   app-theme · app-key-color · hrt-lang · hrt-mode · app-lock
  */
 
-const BOOT_KEYS = new Set(['app-theme', 'app-key-color', 'hrt-lang', 'hrt-mode', 'app-lock']);
+const BOOT_KEYS = new Set(['app-theme', 'app-key-color', 'hrt-lang', 'hrt-mode', 'app-lock', 'prism-pure-black', 'prism-color-style', 'prism-nav-style', 'prism-tab-anim', 'prism-glass', 'prism-font', 'prism-text-scale-mode', 'prism-text-scale']);
 
 /** Files that may touch localStorage at all, and why. */
 const ALLOWED = new Map([
@@ -30,6 +30,7 @@ const ALLOWED = new Map([
     ['src/pages/Onboarding.tsx', 'enumeration only: key list to detect existing data'],
     ['index.tsx', 'boot: hrt-mode before React exists'],
     ['src/App.tsx', 'boot: app-theme and app-key-color state'],
+    ['src/utils/prismTheme.ts', 'boot: prism_ui theme settings before the first paint'],
 ]);
 
 /** Files that legitimately enumerate keys rather than reading a named value. */
