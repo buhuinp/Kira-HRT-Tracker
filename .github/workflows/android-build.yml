@@ -60,6 +60,10 @@ jobs:
           VITE_PUBLIC_ORIGIN: https://hrt.kiramyao.com
           HRT_NO_FCM: '1'
         run: |
+          export VITE_API_ORIGIN="https://api.kiramyao.com/hrt"
+          export VITE_PUBLIC_ORIGIN="https://hrt.kiramyao.com"
+          export HRT_NO_FCM=1
+          node -e "console.log('VITE_API_ORIGIN=' + process.env.VITE_API_ORIGIN)"
           npm run build:android
           npx @tauri-apps/cli android build --apk --target aarch64
 
