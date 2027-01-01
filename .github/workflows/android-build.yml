@@ -47,6 +47,10 @@ jobs:
       - name: Generate Android project
         run: npx @tauri-apps/cli android init
 
+      - name: Fetch Rust crates
+        working-directory: src-tauri
+        run: cargo fetch --locked
+
       - name: Build APK
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
