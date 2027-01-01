@@ -67,18 +67,26 @@ jobs:
           npm run build:android
           npx @tauri-apps/cli android build --apk --target aarch64
 
-      - name: List APK outputs
-        run: find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' -print
+      - name: Sign APK
+        run: |
+          BT="$ANDROID_HOME/build-tools/37.0.0"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          IN=src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk
+          OUT=src-tauri/gen/android/app/build/outputs/apk/universal/release/KiraHRT-2.7.3-prism.apk
+          "$BT/zipalign" -f -p 4 "$IN" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/debug.keystore" --ks-pass pass:android --key-pass pass:android --out "$OUT" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --print-certs "$OUT"
+          ls -lh "$OUT"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: kira-hrt-android-apk
-          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          path: src-tauri/gen/android/app/build/outputs/apk/universal/release/KiraHRT-*-prism.apk
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          files: src-tauri/gen/android/app/build/outputs/apk/universal/release/KiraHRT-*-prism.apk
           generate_release_notes: true
